@@ -1,0 +1,26 @@
+{
+  "skill": "agent-architect",
+  "about": "Trigger eval set for the description field. Format and method: https://agentskills.io/skill-creation/optimizing-descriptions. Tune the description on 'train' failures only; judge it by the 'validation' pass rate. Negatives are near-misses that share vocabulary but belong to another skill or to no skill.",
+  "queries": [
+    {"split": "train", "should_trigger": true, "query": "I want an agent that triages new GitHub issues in our repo, labels them and pings the right owner on Slack"},
+    {"split": "train", "should_trigger": true, "query": "can u help me build a chatbot w/ claude that answers questions from our HR policy pdfs? ~200 employees would use it"},
+    {"split": "train", "should_trigger": true, "query": "review ./support-bot for problems before we put it in front of customers, it uses the anthropic python sdk"},
+    {"split": "train", "should_trigger": true, "query": "We get about 3k support emails a day. I'd like Claude to read each one, pull out the order number and intent, and route it to the right queue. How should I architect this?"},
+    {"split": "train", "should_trigger": true, "query": "Scaffold a Claude Agent SDK project that runs nightly in CI and tries to fix flaky tests"},
+    {"split": "train", "should_trigger": true, "query": "build an MCP server that exposes our internal inventory API to claude desktop and cursor"},
+    {"split": "validation", "should_trigger": true, "query": "my multi-agent research system keeps looping forever and burned $40 last night. can you harden it?"},
+    {"split": "validation", "should_trigger": true, "query": "Should this be an agent or just a pipeline? fetch our RSS feeds, summarise each item, email me a digest every morning"},
+    {"split": "validation", "should_trigger": true, "query": "set up an orchestrator with subagents in python to do competitive analysis on 5 companies"},
+    {"split": "validation", "should_trigger": true, "query": "I want to automate our weekly sales report with Claude: pull numbers from salesforce, write commentary, post it to #sales"},
+    {"split": "train", "should_trigger": false, "query": "what's the context window for claude-sonnet-5-5 and how much does it cost per million tokens?"},
+    {"split": "train", "should_trigger": false, "query": "fix this TypeError in my streamlit chat app: 'NoneType' object is not subscriptable on line 42 of streamlit_app.py"},
+    {"split": "train", "should_trigger": false, "query": "write a python script that renames every .jpg in ~/Photos by the date it was taken"},
+    {"split": "train", "should_trigger": false, "query": "explain the difference between ReAct and plan-and-execute agents for a blog post I'm writing"},
+    {"split": "train", "should_trigger": false, "query": "translate this customer email into Spanish and keep the tone friendly"},
+    {"split": "train", "should_trigger": false, "query": "my GitHub Actions workflow fails at the npm ci step, here's the log"},
+    {"split": "validation", "should_trigger": false, "query": "how do I add prompt caching to this one messages.create call?"},
+    {"split": "validation", "should_trigger": false, "query": "create a SKILL.md for our team's code review checklist"},
+    {"split": "validation", "should_trigger": false, "query": "add a SessionStart hook to this repo's .claude/settings.json that runs npm install"},
+    {"split": "validation", "should_trigger": false, "query": "build a react landing page for my AI startup with a pricing table"}
+  ]
+}

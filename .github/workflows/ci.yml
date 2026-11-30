@@ -25,6 +25,24 @@ jobs:
       - run: pip install pytest pyyaml
       - run: pytest
 
+  spec:
+    name: Agent Skills spec + plugin manifest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"   # skills-ref needs 3.11+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+      - name: Official skills-ref validator (agentskills/agentskills, pinned)
+        run: |
+          pip install "skills-ref @ git+https://github.com/agentskills/agentskills@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref"
+          for d in skills/*/; do skills-ref validate "${d%/}"; done
+      - name: Claude Code plugin marketplace manifest
+        run: npx -y @anthropic-ai/claude-code@2.1.332 plugin validate .
+
   generated-project:
     name: Generated ${{ matrix.pattern }}
     runs-on: ubuntu-latest

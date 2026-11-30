@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
 """Static audit for common flaws in Claude agent / LLM-app projects.
 
-    audit.py <project-dir> [--json]
+Rule IDs match references/guardrails.md. Heuristic by design: it catches the
+mistakes that are cheap to detect statically. Read guardrails.md for the rest
+(semantic validation, approval points, PII paths).
 
-Exit 1 if any ERROR is found. Rule IDs match references/guardrails.md.
-Heuristic by design: it catches the mistakes that are cheap to detect statically.
-Read guardrails.md for the rest (semantic validation, approval points, PII paths).
+Examples:
+  audit.py ./my-agent
+  audit.py ./my-agent --json | jq '.findings[] | select(.level == "ERROR")'
+
+Exit codes:
+  0  no errors (warnings may remain)
+  1  at least one ERROR finding
+  2  usage error (bad flag, path is not a directory)
 """
 from __future__ import annotations
 
+import argparse
 import ast
+import fnmatch
 import json
 import re
 import sys
@@ -29,6 +38,29 @@ SECRET_RES = [
 ]
 SAMPLING = {"temperature", "top_p", "top_k"}
 PLACEHOLDER = "AGENT_ARCHITECT_" + "PLACEHOLDER"  # split so this file never matches itself
+
+
+def gitignore_ignores(gitignore_text: str, name: str) -> bool:
+    """Whether a root .gitignore ignores the root-level file `name`.
+
+    Handles the common forms (`.env`, `/.env`, `.env*`, `*.env`, `**/.env`) and
+    `!` re-includes, last match wins. Directory-only patterns (`foo/`) never match a file.
+    """
+    ignored = False
+    for raw in gitignore_text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        negate = line.startswith("!")
+        pat = line[1:] if negate else line
+        if pat.endswith("/"):
+            continue
+        pat = pat.removeprefix("**/").lstrip("/")
+        if "/" in pat:
+            continue
+        if fnmatch.fnmatchcase(name, pat):
+            ignored = not negate
+    return ignored
 
 
 @dataclass
@@ -63,7 +95,7 @@ class Auditor:
     def check_project(self) -> None:
         gi = self.root / ".gitignore"
         gi_text = gi.read_text() if gi.exists() else ""
-        if not re.search(r"^\.env\s*$", gi_text, re.M):
+        if not gitignore_ignores(gi_text, ".env"):
             self.add("ERROR", "S4", ".gitignore", 0, ".env is not gitignored")
         if "settings.local.json" not in gi_text:
             self.add("WARN", "P4", ".gitignore", 0, ".claude/settings.local.json is not gitignored")
@@ -228,8 +260,8 @@ class PyChecks(ast.NodeVisitor):
         if has_star:
             kws |= _kw_names_in(self._scope())
 
-        if name.endswith(("messages.create", "messages.stream", ".create")) and SAMPLING & {
-                k.arg for k in node.keywords if k.arg}:
+        # With **kwargs, kws also holds dict keys built in the same scope (e.g. params = {"temperature": 0}).
+        if name.endswith(("messages.create", "messages.stream", ".create")) and SAMPLING & kws:
             self.err("M2", node, f"sampling params {sorted(SAMPLING & kws)} are rejected by current models")
 
         if not self.is_client and not self.is_test:
@@ -270,11 +302,18 @@ class PyChecks(ast.NodeVisitor):
 
 
 def main() -> None:
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    as_json = "--json" in sys.argv
-    root = Path(args[0] if args else ".").expanduser().resolve()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("project", nargs="?", default=".", help="project directory to audit (default: .)")
+    ap.add_argument("--json", action="store_true", help="print a JSON report to stdout")
+    args = ap.parse_args()
+    as_json = args.json
+    root = Path(args.project).expanduser().resolve()
     if not root.is_dir():
-        sys.exit(f"not a directory: {root}")
+        msg = f"not a directory: {root}"
+        if as_json:
+            print(json.dumps({"error": msg}))
+        print(f"error: {msg}", file=sys.stderr)
+        sys.exit(2)
 
     a = Auditor(root)
     a.check_project()

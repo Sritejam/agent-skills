@@ -22,7 +22,13 @@ flowchart LR
 
 ## Install
 
-With the [skills CLI](https://github.com/vercel-labs/skills) (Node 22.20+):
+As a Claude Code plugin (Claude Code 2.1.275+):
+
+```
+/plugin install agent-architect --marketplace Sritejam/agent-skills
+```
+
+Or with the [skills CLI](https://github.com/vercel-labs/skills) (Node 22.20+):
 
 ```bash
 npx skills add Sritejam/agent-skills --skill agent-architect -a claude-code
@@ -41,11 +47,22 @@ Then describe what you want in Claude Code ("I want an agent that triages GitHub
 
 Every push runs [CI](.github/workflows/ci.yml):
 
+- **Spec:** the official [`skills-ref`](https://github.com/agentskills/agentskills/tree/main/skills-ref) validator on every skill, and `claude plugin validate` on the [marketplace manifest](.claude-plugin/marketplace.json).
 - **Skill tests** (`pytest`, Python 3.10 through the latest release): the audit flags each known flaw with the right rule ID and nothing on clean code; the scaffold generates every pattern and rejects bad input; the package meets the Agent Skills spec.
 - **Each of the 6 patterns, generated fresh:** installs, passes its own tests without an API key, has a valid eval set, and the audit fails until scaffold placeholders are replaced, then passes.
 - **Install smoke test:** installs the skill with the `skills` CLI into an empty project and runs it from there.
 
-Skill-level evals live in [`skills/agent-architect/evals/`](skills/agent-architect/evals/) in the `claude plugin eval` format.
+Two kinds of evals, both real (billed) model runs, so they are run by hand rather than in CI:
+
+- **Behaviour** ([`skills/agent-architect/evals/`](skills/agent-architect/evals/), `claude plugin eval` format): once the skill loads, does it push back on an agent that isn't needed, hold the approval gate, audit a flawed repo, and stay honest about unsupported stacks?
+- **Triggering** ([`triggers/agent-architect.json`](triggers/agent-architect.json)): does the `description` load the skill for the right requests? 20 labelled queries (half are near-miss negatives) with a fixed train/validation split, following [Optimizing skill descriptions](https://agentskills.io/skill-creation/optimizing-descriptions). Run each query about 3 times and count it as passing at a trigger rate of 0.5 or more. Change the description based on train-split failures only, and judge it on the validation split. Anthropic's [`skill-creator`](https://github.com/anthropics/skills/tree/main/skills/skill-creator) automates this loop.
+
+## Adding a skill
+
+1. Create `skills/<name>/SKILL.md`; `name` must equal the folder name ([spec](https://agentskills.io/specification)).
+2. Add it to the table above and to [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json).
+3. Add `triggers/<name>.json` with about 20 labelled queries.
+4. Run `pytest`; [`tests/test_repo.py`](tests/test_repo.py) checks all three for every skill.
 
 ## Credits
 
