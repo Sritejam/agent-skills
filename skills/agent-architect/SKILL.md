@@ -1,9 +1,16 @@
 ---
 name: agent-architect
-description: Designs, scaffolds and audits Claude-powered agents and LLM apps in Python, with guardrails enforced in code. Interviews the user, decides whether a single call, workflow or agent fits, gets architecture approval, generates a tested project, then gates completion on a static audit and evals. Use when someone wants to build, design, scaffold or harden an AI agent, chatbot, multi-agent system, MCP server or Claude Agent SDK app ("I want an agent that does X"), or asks to review an existing agent repo for problems.
+description: >-
+  Designs, scaffolds and audits Claude-powered agents and LLM apps in Python, with guardrails
+  enforced in code. Interviews the user, picks single call, workflow or agent, gets architecture
+  approval, generates a tested project, and gates completion on a static audit and evals. Use when
+  someone wants to build, design, scaffold or harden an AI agent, chatbot, multi-agent system, MCP
+  server or Claude Agent SDK app, even if they never say "agent" ("automate triaging my tickets
+  with Claude"), or asks to review an agent repo for problems. Not for one-off API questions.
 license: MIT
+compatibility: Requires Python 3.10+. Generated projects install packages from PyPI; running their evals needs an Anthropic API key.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   author: Sriteja Madishetty
 ---
 
@@ -107,6 +114,15 @@ When something fails, fix the cause rather than the check: rewrite a vague tool 
 ## Stage 6: Hand off
 
 Give the user a short summary: how to run it, selected stack and support level, what is guarded, exact tests/eval evidence, cost estimate, deployment status, and **open risks**. Distinguish scaffold validation from user-requirement validation. Point them to `design/architecture.md` and report unsupported or unverified pieces explicitly.
+
+## Gotchas
+
+- **A fresh scaffold fails the audit on purpose** (V4 only). That is the gate working, not a bug. Never delete an `AGENT_ARCHITECT_PLACEHOLDER` marker or a `placeholder: true` line without replacing the code or case it marks; stripping markers to get green defeats the only check that the fake `lookup_record` tool is gone.
+- **`audit.py` exit codes:** 0 = no errors, 1 = ERROR findings, 2 = usage error (bad flag, not a directory). Use `--json` when you need to act on findings programmatically.
+- **`scaffold.py` refuses a non-empty target.** Don't reach for `--force` on the user's existing project; it overwrites files with the same names. Scaffold into a new directory and port code across.
+- **MCP presets (`--with mcp-*`) are wired into `sdk_agent` only.** For other patterns the flag adds env vars and notices but no connection code; say so and wire it by hand.
+- **`mem0` deliberately uses `claude-haiku-4-5`** for its internal LLM because its wrapper sends `temperature`, which current models reject. Don't "upgrade" it to a current model ID without checking.
+- **Run scripts by the skill directory's path**, not from the user's project root, or `scripts/…` won't resolve.
 
 ## Principles that override convenience
 

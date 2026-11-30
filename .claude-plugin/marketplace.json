@@ -1,0 +1,21 @@
+{
+  "name": "sritejam-agent-skills",
+  "owner": {
+    "name": "Sriteja Madishetty"
+  },
+  "metadata": {
+    "description": "Agent Skills for building AI agents that hold up outside the demo",
+    "version": "1.2.0"
+  },
+  "plugins": [
+    {
+      "name": "agent-architect",
+      "description": "Designs, scaffolds and audits Claude-powered agents in Python: interview, tier decision, approved architecture, tested scaffold, and an audit + evals done gate",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/agent-architect"
+      ]
+    }
+  ]
+}

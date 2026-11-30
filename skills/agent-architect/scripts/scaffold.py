@@ -135,8 +135,9 @@ def main() -> None:
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
 
-    if not re.fullmatch(r"[a-z][a-z0-9-]{1,50}", args.name):
-        sys.exit("name must be lowercase letters, digits and hyphens (e.g. support-triage)")
+    if not re.fullmatch(r"[a-z][a-z0-9]*(-[a-z0-9]+)*", args.name) or not 2 <= len(args.name) <= 51:
+        sys.exit(f"name must be 2-51 lowercase letters, digits and single hyphens, starting with a letter "
+                 f"and not ending in a hyphen (e.g. support-triage); got {args.name!r}")
     if not re.fullmatch(r"claude-[a-z0-9-]+", args.model) or "latest" in args.model:
         sys.exit("model must be a pinned Claude model ID like claude-sonnet-5-5")
     chosen = [w.strip() for w in args.with_.split(",") if w.strip()]
@@ -144,7 +145,7 @@ def main() -> None:
     if unknown:
         sys.exit(f"unknown integrations: {unknown}. Choose from: {list(INTEGRATIONS)}")
     mcp_chosen = [w for w in chosen if w.startswith("mcp-")]
-    if mcp_chosen and args.pattern not in ("sdk_agent", "orchestrator"):
+    if mcp_chosen and args.pattern != "sdk_agent":
         print(f"note: MCP presets are wired into sdk_agent only; for {args.pattern} connect them manually.")
 
     target = Path(args.dest).expanduser().resolve() / args.name

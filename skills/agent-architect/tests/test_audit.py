@@ -155,3 +155,46 @@ def test_eval_results_are_not_scanned(clean_project: Path) -> None:
     write(clean_project, "evals/results/run.json", '{"leak": "sk-ant-' + "z" * 24 + '"}')
     code, report = audit(clean_project)
     assert code == 0, report["findings"]
+
+
+# ------------------------------------------------------------------ CLI contract
+
+def test_help_documents_exit_codes() -> None:
+    proc = run_script("audit.py", "--help")
+    assert proc.returncode == 0
+    assert "Exit codes" in proc.stdout and "--json" in proc.stdout
+
+
+def test_unknown_flag_is_a_usage_error(clean_project: Path) -> None:
+    proc = run_script("audit.py", str(clean_project), "--jsn")
+    assert proc.returncode == 2, proc.stdout
+
+
+def test_missing_directory_exit_code_differs_from_findings(tmp_path: Path) -> None:
+    proc = run_script("audit.py", str(tmp_path / "nope"), "--json")
+    assert proc.returncode == 2
+    assert "error" in json.loads(proc.stdout)
+
+
+# ------------------------------------------------------------------ .gitignore semantics
+
+@pytest.mark.parametrize("pattern", [".env", "/.env", ".env*", "*.env", "**/.env", ".env  "])
+def test_env_ignored_by_any_common_pattern(clean_project: Path, pattern: str) -> None:
+    write(clean_project, ".gitignore", f"{pattern}\n.claude/settings.local.json\n")
+    code, report = audit(clean_project)
+    assert code == 0, report["findings"]
+
+
+@pytest.mark.parametrize("text", [".env.example\n", "# .env\n", ".env/\n", ".env\n!.env\n", "config/.env\n"])
+def test_env_not_ignored_is_flagged(clean_project: Path, text: str) -> None:
+    write(clean_project, ".gitignore", text + ".claude/settings.local.json\n")
+    code, report = audit(clean_project)
+    assert code == 1 and "S4" in rules(report, "ERROR"), report["findings"]
+
+
+def test_sampling_params_via_kwargs_dict(clean_project: Path) -> None:
+    write(clean_project, "agent/core/client.py",
+          "def go(client):\n    params = {'temperature': 0.2}\n"
+          "    return client.messages.create(model='m', messages=[], **params)\n")
+    code, report = audit(clean_project)
+    assert code == 1 and "M2" in rules(report, "ERROR"), report["findings"]

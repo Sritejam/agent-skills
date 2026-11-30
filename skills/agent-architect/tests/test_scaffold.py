@@ -96,7 +96,7 @@ def test_integrations_add_deps_files_and_env(tmp_path: Path) -> None:
     assert "mem0ai/mem0" in notices and "github/github-mcp-server" in notices
 
 
-@pytest.mark.parametrize("bad_name", ["My_Agent", "1agent", "a", "agent name"])
+@pytest.mark.parametrize("bad_name", ["My_Agent", "1agent", "a", "agent name", "a--b", "agent-", "-agent"])
 def test_rejects_invalid_names(tmp_path: Path, bad_name: str) -> None:
     proc = scaffold(tmp_path, bad_name, "single_call")
     assert proc.returncode != 0
@@ -129,3 +129,17 @@ def test_refuses_non_empty_target_unless_forced(tmp_path: Path) -> None:
     assert scaffold(tmp_path, "taken", "single_call", "--force").returncode == 0
     assert (target / "keep.txt").read_text() == "mine"
     assert (target / "agent/main.py").is_file()
+
+
+@pytest.mark.parametrize("pattern", [p for p in PATTERNS if p != "sdk_agent"])
+def test_warns_when_mcp_presets_are_not_wired(tmp_path: Path, pattern: str) -> None:
+    proc = scaffold(tmp_path, "p-mcp", pattern, "--with", "mcp-github")
+    assert proc.returncode == 0, proc.stderr
+    assert "wired into sdk_agent only" in proc.stdout
+
+
+def test_mcp_presets_wired_into_sdk_agent(tmp_path: Path) -> None:
+    proc = scaffold(tmp_path, "p-mcp", "sdk_agent", "--with", "mcp-github")
+    assert proc.returncode == 0, proc.stderr
+    assert "wired into sdk_agent only" not in proc.stdout
+    assert "mcp_presets" in (tmp_path / "p-mcp" / "agent" / "main.py").read_text()

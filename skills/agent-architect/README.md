@@ -56,7 +56,7 @@ Run from the skill's directory, or prefix with its path:
 
 ```bash
 python scripts/scaffold.py --name my-agent --dest ~/code --pattern sdk_agent --model claude-sonnet-5-5
-python scripts/audit.py ~/code/my-agent          # exit 1 on errors; --json for machine output
+python scripts/audit.py ~/code/my-agent          # exit 0 clean, 1 errors, 2 usage; --json for machine output
 ```
 
 The audit's rule IDs (L loops, E errors, O output, C context, S security, T tools, P permissions, M models, V verification) are explained in [`references/guardrails.md`](references/guardrails.md).
